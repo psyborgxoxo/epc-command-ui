@@ -7,9 +7,9 @@ export function BrandLogo() {
     return (
       <img
         src="/lusail-vertex-logo.png"
-        alt="Lusail Vertex Company logo"
+        alt="Lusail Vertex Company"
         onError={() => setImgFailed(true)}
-        className="h-10 w-10 shrink-0 rounded-md border border-slate-700/80 bg-slate-900 object-contain p-1"
+        className="h-16 w-auto max-w-[240px] shrink-0 object-contain"
       />
     );
   }
