@@ -518,8 +518,6 @@ async def api_rfqs_upload(
             db_path=target_db,
             export_dir=EXPORTS_DIR,
         )
-        invalidate_stage3_cache()
-        return decision_res
     except Exception as exc:
         raise HTTPException(status_code=422, detail=str(exc)) from exc
 
@@ -562,6 +560,8 @@ def api_rfq_decision(rfq_id: str, payload: RFQDecisionPayload) -> dict[str, Any]
             db_path=target_db,
             export_dir=EXPORTS_DIR,
         )
+        invalidate_stage3_cache()
+        return decision_res
     except Exception as exc:
         raise HTTPException(status_code=422, detail=str(exc)) from exc
 
