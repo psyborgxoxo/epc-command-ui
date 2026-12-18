@@ -4,6 +4,8 @@ import json
 import os
 import re
 from datetime import datetime, timezone
+from datetime import datetime, timezone
+import shutil
 from pathlib import Path
 from typing import Any
 from fastapi import FastAPI, File, Form, HTTPException, Query, UploadFile
@@ -33,6 +35,8 @@ from backend.repo_bridge import (
 KSA_ROOT = Path(os.getenv("KSA_WORKSPACE_ROOT", r"E:\ksa"))
 STAGE1_DIR = KSA_ROOT / "epc-vendor-prequal-guard"
 STAGE2_DIR = KSA_ROOT / "epc-b2b-outreach-crew"
+REAL_APOLLO_QUEUE_PATH = STAGE2_DIR / "apollo_priority_queue.json"
+MAX_UPLOAD_BYTES = int(os.getenv("COMMAND_UI_MAX_UPLOAD_BYTES", str(10 * 1024 * 1024)))
 STAGE3_DIR = KSA_ROOT / "epc-rfq-triage-engine"
 
 DATA_DIR = Path(os.getenv("COMMAND_UI_DATA_DIR", "data"))
@@ -52,12 +56,21 @@ app = FastAPI(
     description="Staging-only FastAPI bridge (DRAFT_HOLD_NO_SEND). Separates dry-run fixtures from real pipeline records.",
 )
 
+ALLOWED_ORIGINS = [
+    origin.strip()
+    for origin in os.getenv(
+        "COMMAND_UI_CORS_ORIGINS",
+        "http://127.0.0.1:5173,http://localhost:5173",
+    ).split(",")
+    if origin.strip()
+]
+
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["*"],
+    allow_origins=ALLOWED_ORIGINS,
     allow_credentials=True,
-    allow_methods=["*"],
-    allow_headers=["*"],
+    allow_methods=["GET", "POST", "PATCH", "OPTIONS"],
+    allow_headers=["Content-Type", "Accept"],
 )
 
 
@@ -419,6 +432,17 @@ def api_leads(mode: str = Query(default="ALL")) -> dict[str, Any]:
     return get_stage2_leads(mode=mode)
 
 
+async def _read_upload_bounded(file: UploadFile, max_bytes: int | None = None) -> bytes:
+    limit = MAX_UPLOAD_BYTES if max_bytes is None else max_bytes
+    payload = await file.read(limit + 1)
+    if len(payload) > limit:
+        label = f"{limit / (1024 * 1024):.1f} MB" if limit >= 1024 * 1024 else f"{limit} bytes"
+        raise HTTPException(status_code=413, detail=f"Upload exceeds maximum allowed size of {label}.")
+    if len(payload) == 0:
+        raise HTTPException(status_code=400, detail="Uploaded file is empty (0 bytes).")
+    return payload
+
+
 @app.post("/api/leads/upload")
 async def api_leads_upload(
     file: UploadFile = File(...),
@@ -431,14 +455,27 @@ async def api_leads_upload(
     if mode_norm not in {"DRY_RUN", "REAL"}:
         raise HTTPException(status_code=400, detail="data_mode must be DRY_RUN or REAL.")
 
+    payload = await _read_upload_bounded(file)
     UPLOADS_DIR.mkdir(parents=True, exist_ok=True)
-    saved_csv = UPLOADS_DIR / f"{mode_norm.lower()}_{re.sub(r'[^A-Za-z0-9._-]+', '_', filename)}"
-    saved_csv.write_bytes(await file.read())
+    safe_name = re.sub(r"[^A-Za-z0-9._-]+", "_", filename).strip("._") or "leads.csv"
+    if not safe_name.lower().endswith(".csv"):
+        safe_name = f"{safe_name}.csv"
+    saved_csv = (UPLOADS_DIR / f"{mode_norm.lower()}_{safe_name}").resolve()
+    if saved_csv.parent != UPLOADS_DIR.resolve():
+        raise HTTPException(status_code=400, detail="Invalid upload path.")
+    saved_csv.write_bytes(payload)
 
-    out_queue = DRYRUN_APOLLO_QUEUE_PATH if mode_norm == "DRY_RUN" else (STAGE2_DIR / "apollo_priority_queue.json")
+    out_queue = DRYRUN_APOLLO_QUEUE_PATH if mode_norm == "DRY_RUN" else REAL_APOLLO_QUEUE_PATH
+    if mode_norm == "REAL" and out_queue.exists():
+        backup_dir = DATA_DIR / "backups"
+        backup_dir.mkdir(parents=True, exist_ok=True)
+        stamp = datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%SZ")
+        shutil.copy2(out_queue, backup_dir / f"apollo_priority_queue_{stamp}.json")
+
     try:
         result = run_stage2_apollo_load(STAGE2_DIR, saved_csv, out_queue)
     except Exception as exc:
+        saved_csv.unlink(missing_ok=True)
         raise HTTPException(status_code=422, detail=str(exc)) from exc
 
     result["data_mode"] = mode_norm
@@ -498,9 +535,14 @@ async def api_rfqs_upload(
         raise HTTPException(status_code=400, detail="data_mode must be DRY_RUN or REAL_RFQ.")
 
     clean_rfq_id = _sanitize_rfq_id(rfq_id) if rfq_id.strip() else _sanitize_rfq_id(f"RFQ-{Path(filename).stem}")
+    if not clean_rfq_id:
+        raise HTTPException(status_code=400, detail="rfq_id contains no valid characters.")
+    payload = await _read_upload_bounded(file)
     UPLOADS_DIR.mkdir(parents=True, exist_ok=True)
-    saved_boq = UPLOADS_DIR / f"{clean_rfq_id}{suffix}"
-    saved_boq.write_bytes(await file.read())
+    saved_boq = (UPLOADS_DIR / f"{clean_rfq_id}{suffix}").resolve()
+    if saved_boq.parent != UPLOADS_DIR.resolve():
+        raise HTTPException(status_code=400, detail="Invalid upload path.")
+    saved_boq.write_bytes(payload)
 
     target_db = DRYRUN_DB_PATH if mode_norm == "DRY_RUN" else REAL_DB_PATH
     try:
@@ -519,6 +561,7 @@ async def api_rfqs_upload(
             export_dir=EXPORTS_DIR,
         )
     except Exception as exc:
+        saved_boq.unlink(missing_ok=True)
         raise HTTPException(status_code=422, detail=str(exc)) from exc
 
     invalidate_stage3_cache()
