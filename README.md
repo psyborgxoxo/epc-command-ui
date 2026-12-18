@@ -21,7 +21,7 @@ Each backend runs in its own `.venv` via isolated subprocess calls (`backend/rep
 - **No-Send Lock:** `POST /api/leads/upload` and manual reply tracking never send emails (`DRAFT_HOLD_NO_SEND`).
 - **Real vs. Dry-Run Isolation:** `DRY_RUN` uploads write to `data/dryrun_checkpoints.db` and `data/dryrun_apollo_queue.json`, never touching `REAL_RFQ` or production Stage 2 queues.
 - **Honest Readiness Gates:** `Real Bid Pipeline` excludes simulated runs, and `Live Bid Gate` stays blocked until portal approvals, document proofs, policy sign-offs, and per-package delivery capacity are marked verified from real evidence.
-- **API Hardening:** `CORSMiddleware` restricted to `[http://127.0.0.1:5173](http://127.0.0.1:5173)` and `http://localhost:5173` (override via `COMMAND_UI_CORS_ORIGINS`), upload size capped at `10 MB` (`COMMAND_UI_MAX_UPLOAD_BYTES`, `HTTP 413`), `0`-byte and disallowed extensions rejected (`HTTP 400`), failed uploads deleted (`HTTP 422`), `rfq_id` path traversal contained within `data/uploads/`, and `REAL` Apollo uploads backed up to `data/backups/` before overwrite.
+- **API Hardening:** `CORSMiddleware` restricted to `http://127.0.0.1:5173` and `http://localhost:5173` (override via `COMMAND_UI_CORS_ORIGINS`), upload size capped at `10 MB` (`COMMAND_UI_MAX_UPLOAD_BYTES`, `HTTP 413`), `0`-byte and disallowed extensions rejected (`HTTP 400`), failed uploads deleted (`HTTP 422`), `rfq_id` path traversal contained within `data/uploads/`, and `REAL` Apollo uploads backed up to `data/backups/` before overwrite.
 - **Sanitized Quotation Exports:** `quotation_import.csv` (9 cols, no footer row) and `quotation_import.xlsx` (9 cols + `GRAND_TOTAL` row) preserve source `UOM` values and strip internal unit costs and margins.
 - **Performance:** Optimistic UI updates with inline `Saving…`/`Saved` states, per-slice refreshers, and `mtime_ns`/size-keyed SQLite checkpoint caching.
 
@@ -35,7 +35,7 @@ Set-Location E:\ksa\epc-command-ui
 .\launch_command_center.ps1
 ```
 
-Open `[http://127.0.0.1:5173](http://127.0.0.1:5173)`.
+Open `http://127.0.0.1:5173`.
 
 ### Branding (Logo Slot)
 
