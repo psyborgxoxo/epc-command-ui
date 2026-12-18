@@ -9,19 +9,19 @@ export function BrandLogo() {
         src="/lusail-vertex-logo.png"
         alt="Lusail Vertex Company"
         onError={() => setImgFailed(true)}
-        className="h-16 w-auto max-w-[240px] shrink-0 object-contain"
+        className="block h-14 w-auto max-w-[220px] shrink-0 object-contain"
       />
     );
   }
 
   return (
     <div
-      title="Temporary LV placeholder — drop official logo at frontend/public/lusail-vertex-logo.png"
-      className="flex h-10 w-10 shrink-0 items-center justify-center rounded-md border border-sky-500/40 bg-slate-950"
+      title="Temporary LV placeholder — place official logo at frontend/public/lusail-vertex-logo.png"
+      className="flex h-12 w-12 shrink-0 items-center justify-center rounded-lg border border-[#0047AF]/25 bg-[#0047AF]"
     >
-      <svg viewBox="0 0 40 40" className="h-7 w-7" aria-hidden="true">
-        <path d="M8 9h5v17h10v5H8V9z" fill="#38bdf8" />
-        <path d="M21 9h5l3.5 11.5L33 9h5l-6.2 22h-4.6L21 9z" fill="#e2e8f0" />
+      <svg viewBox="0 0 40 40" className="h-8 w-8" aria-hidden="true">
+        <path d="M8 9h5v17h10v5H8V9z" fill="#FF9700" />
+        <path d="M21 9h5l3.5 11.5L33 9h5l-6.2 22h-4.6L21 9z" fill="#FFFFFF" />
       </svg>
     </div>
   );

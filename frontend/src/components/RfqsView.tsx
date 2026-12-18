@@ -10,12 +10,12 @@ interface Props {
 }
 
 function statusBadge(status: string): string {
-  if (status === "PAUSED_HITL") return "bg-amber-500/15 text-amber-300 border-amber-500/40";
+  if (status === "PAUSED_HITL") return "bg-[#FEF5EC] text-[#9F4F00] border-[#F5CEA3]";
   if (status === "AUTO_APPROVED" || status === "APPROVED_WITH_OVERRIDE")
-    return "bg-emerald-500/15 text-emerald-300 border-emerald-500/40";
+    return "bg-[#EEF7EE] text-[#136E13] border-[#B7DFB7]";
   if (status === "REJECTED_BY_COMMERCIAL" || status === "BRIDGE_ERROR")
-    return "bg-rose-500/15 text-rose-300 border-rose-500/40";
-  return "bg-slate-800 text-slate-300 border-slate-700";
+    return "bg-[#FDF0F0] text-[#BB0000] border-[#EBB8B8]";
+  return "bg-[#F0F3F6] text-[#364A5E] border-[#CFD8E2]";
 }
 
 export function RfqsView({ data, bidGate, onRefresh }: Props) {
@@ -107,18 +107,18 @@ export function RfqsView({ data, bidGate, onRefresh }: Props) {
 
   return (
     <div className="space-y-6">
-      <div className="rounded-lg border border-slate-800 bg-slate-900 p-5">
+      <div className="rounded-lg border border-[#DDE3E9] bg-white shadow-xs p-5">
         <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
           <div>
-            <h2 className="text-sm font-semibold uppercase tracking-wide text-slate-200">
+            <h2 className="text-sm font-semibold uppercase tracking-wide text-[#1D2D3E]">
               BOQ Triage Intake (.xlsx / .csv)
             </h2>
-            <p className="text-xs text-slate-400">
+            <p className="text-xs text-[#556B82]">
               File-based intake only (not SAP Ariba integrated). Margin floors (18/20/22%) and caps (500k/1M SAR) are unconfirmed code defaults until management sign-off.
             </p>
           </div>
           {bidGate && !bidGate.ready_for_live_bid && (
-            <span className="inline-flex items-center gap-1.5 rounded border border-amber-500/40 bg-amber-500/10 px-2.5 py-1 text-xs font-medium text-amber-300">
+            <span className="inline-flex items-center gap-1.5 rounded border border-[#F5CEA3] bg-[#FEF5EC] px-2.5 py-1 text-xs font-medium text-[#9F4F00]">
               <AlertTriangle className="h-3.5 w-3.5" />
               Live Bid Gate: {bidGate.blocker_count} blockers open
             </span>
@@ -131,7 +131,7 @@ export function RfqsView({ data, bidGate, onRefresh }: Props) {
             placeholder="RFQ ID (optional)"
             value={rfqId}
             onChange={(e) => setRfqId(e.target.value)}
-            className="rounded border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-slate-100 placeholder:text-slate-500 focus:border-sky-500 focus:outline-none"
+            className="rounded border border-[#CFD8E2] bg-[#FAFBFD] px-3 py-2 text-sm text-[#1D2D3E] placeholder:text-[#6B7E91] focus:border-[#0070F2] focus:outline-none"
           />
           <input
             type="text"
@@ -139,27 +139,27 @@ export function RfqsView({ data, bidGate, onRefresh }: Props) {
             value={client}
             onChange={(e) => setClient(e.target.value)}
             required
-            className="rounded border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-slate-100 placeholder:text-slate-500 focus:border-sky-500 focus:outline-none"
+            className="rounded border border-[#CFD8E2] bg-[#FAFBFD] px-3 py-2 text-sm text-[#1D2D3E] placeholder:text-[#6B7E91] focus:border-[#0070F2] focus:outline-none"
           />
           <input
             type="text"
             placeholder="Project Name"
             value={projectName}
             onChange={(e) => setProjectName(e.target.value)}
-            className="rounded border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-slate-100 placeholder:text-slate-500 focus:border-sky-500 focus:outline-none"
+            className="rounded border border-[#CFD8E2] bg-[#FAFBFD] px-3 py-2 text-sm text-[#1D2D3E] placeholder:text-[#6B7E91] focus:border-[#0070F2] focus:outline-none"
           />
           <input
             type="text"
             placeholder="Site Location"
             value={siteLocation}
             onChange={(e) => setSiteLocation(e.target.value)}
-            className="rounded border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-slate-100 placeholder:text-slate-500 focus:border-sky-500 focus:outline-none"
+            className="rounded border border-[#CFD8E2] bg-[#FAFBFD] px-3 py-2 text-sm text-[#1D2D3E] placeholder:text-[#6B7E91] focus:border-[#0070F2] focus:outline-none"
           />
 
           <select
             value={tier}
             onChange={(e) => setTier(e.target.value)}
-            className="rounded border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-slate-100 focus:border-sky-500 focus:outline-none"
+            className="rounded border border-[#CFD8E2] bg-[#FAFBFD] px-3 py-2 text-sm text-[#1D2D3E] focus:border-[#0070F2] focus:outline-none"
           >
             <option value="1">Tier 1 — 18% Floor (SABIC/Aramco)</option>
             <option value="2">Tier 2 — 20% Floor (Turnaround)</option>
@@ -169,7 +169,7 @@ export function RfqsView({ data, bidGate, onRefresh }: Props) {
           <select
             value={dataMode}
             onChange={(e) => setDataMode(e.target.value as "DRY_RUN" | "REAL_RFQ")}
-            className="rounded border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-slate-100 focus:border-sky-500 focus:outline-none"
+            className="rounded border border-[#CFD8E2] bg-[#FAFBFD] px-3 py-2 text-sm text-[#1D2D3E] focus:border-[#0070F2] focus:outline-none"
           >
             <option value="DRY_RUN">DRY_RUN (Isolated Test DB)</option>
             <option value="REAL_RFQ">REAL_RFQ (Production DB)</option>
@@ -179,15 +179,15 @@ export function RfqsView({ data, bidGate, onRefresh }: Props) {
             type="file"
             accept=".xlsx,.xlsm,.csv"
             onChange={(e) => setFile(e.target.files?.[0] ?? null)}
-            className="rounded border border-slate-700 bg-slate-950 px-3 py-1.5 text-sm text-slate-300 file:mr-3 file:rounded file:border-0 file:bg-slate-800 file:px-2.5 file:py-1 file:text-xs file:font-medium file:text-slate-100 md:col-span-2"
+            className="rounded border border-[#CFD8E2] bg-[#FAFBFD] px-3 py-1.5 text-sm text-[#364A5E] file:mr-3 file:rounded file:border-0 file:border file:border-[#C2DAF8] file:bg-[#EBF3FE] file:px-3 file:py-1 file:text-xs file:font-semibold file:text-[#0047AF] md:col-span-2"
           />
 
-          <label className="flex items-center gap-2 text-xs text-slate-300 md:col-span-2">
+          <label className="flex items-center gap-2 text-xs text-[#364A5E] md:col-span-2">
             <input
               type="checkbox"
               checked={capacityConfirmed}
               onChange={(e) => setCapacityConfirmed(e.target.checked)}
-              className="h-4 w-4 rounded border-slate-600 bg-slate-950 accent-sky-500"
+              className="h-4 w-4 rounded border-[#BFCBD6] bg-[#FAFBFD] accent-[#0070F2]"
             />
             Delivery capacity confirmed (cranes, equipment & certified crew verified for this package)
           </label>
@@ -197,13 +197,13 @@ export function RfqsView({ data, bidGate, onRefresh }: Props) {
             placeholder="Capacity notes (optional)"
             value={capacityNotes}
             onChange={(e) => setCapacityNotes(e.target.value)}
-            className="rounded border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-slate-100 placeholder:text-slate-500 focus:border-sky-500 focus:outline-none"
+            className="rounded border border-[#CFD8E2] bg-[#FAFBFD] px-3 py-2 text-sm text-[#1D2D3E] placeholder:text-[#6B7E91] focus:border-[#0070F2] focus:outline-none"
           />
 
           <button
             type="submit"
             disabled={uploading}
-            className="inline-flex items-center justify-center gap-2 rounded bg-sky-600 px-4 py-2 text-sm font-medium text-white hover:bg-sky-500 disabled:cursor-not-allowed disabled:opacity-50"
+            className="inline-flex items-center justify-center gap-2 rounded bg-[#0070F2] px-4 py-2 text-sm font-medium text-white hover:bg-[#0064D9] disabled:cursor-not-allowed disabled:opacity-50"
           >
             <Upload className="h-4 w-4" />
             {uploading ? "Running Triage..." : "Upload & Triage BOQ"}
@@ -214,8 +214,8 @@ export function RfqsView({ data, bidGate, onRefresh }: Props) {
           <div
             className={`mt-3 rounded border px-3 py-2 text-xs ${
               uploadMsg.kind === "ok"
-                ? "border-emerald-500/40 bg-emerald-500/10 text-emerald-300"
-                : "border-rose-500/40 bg-rose-500/10 text-rose-300"
+                ? "border-[#B7DFB7] bg-[#EEF7EE] text-[#136E13]"
+                : "border-[#EBB8B8] bg-[#FDF0F0] text-[#BB0000]"
             }`}
           >
             {uploadMsg.text}
@@ -224,18 +224,18 @@ export function RfqsView({ data, bidGate, onRefresh }: Props) {
       </div>
 
       <div className={`grid gap-6 ${selected ? "lg:grid-cols-3" : "grid-cols-1"}`}>
-        <div className={`${selected ? "lg:col-span-2" : ""} overflow-hidden rounded-lg border border-slate-800 bg-slate-900`}>
-          <div className="flex items-center justify-between border-b border-slate-800 px-5 py-3">
-            <h3 className="text-sm font-semibold text-slate-200">
+        <div className={`${selected ? "lg:col-span-2" : ""} overflow-hidden rounded-lg border border-[#DDE3E9] bg-white shadow-xs`}>
+          <div className="flex items-center justify-between border-b border-[#DDE3E9] px-5 py-3">
+            <h3 className="text-sm font-semibold text-[#1D2D3E]">
               RFQ Queue ({rfqs.length})
             </h3>
-            <span className="text-xs text-slate-400">
+            <span className="text-xs text-[#556B82]">
               PAUSED_HITL pinned first · REAL_RFQ isolated from DRY_RUN
             </span>
           </div>
           <div className="overflow-x-auto">
             <table className="w-full text-left text-sm">
-              <thead className="border-b border-slate-800 bg-slate-950/60 text-xs uppercase tracking-wide text-slate-400">
+              <thead className="border-b border-[#DDE3E9] bg-[#F2F5F8] text-xs uppercase tracking-wide text-[#556B82]">
                 <tr>
                   <th className="px-4 py-3">RFQ ID</th>
                   <th className="px-4 py-3">Mode</th>
@@ -245,12 +245,12 @@ export function RfqsView({ data, bidGate, onRefresh }: Props) {
                   <th className="px-4 py-3">Status</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-slate-800/80">
+              <tbody className="divide-y divide-[#EDF1F4]">
                 {rfqs.length === 0 ? (
                   <tr>
-                    <td colSpan={6} className="px-4 py-10 text-center text-sm text-slate-500">
+                    <td colSpan={6} className="px-4 py-10 text-center text-sm text-[#6B7E91]">
                       No RFQs loaded yet. Upload{" "}
-                      <code className="rounded bg-slate-800 px-1.5 py-0.5 text-slate-300">
+                      <code className="rounded bg-[#F0F3F6] px-1.5 py-0.5 text-[#364A5E]">
                         dryrun_inbox\sabic_sample_boq_dryrun.xlsx
                       </code>{" "}
                       above to test multi-tab BOQ triage.
@@ -267,32 +267,32 @@ export function RfqsView({ data, bidGate, onRefresh }: Props) {
                           setDecisionNotes(r.override_notes ?? "");
                           setDecisionMsg(null);
                         }}
-                        className={`cursor-pointer transition-colors hover:bg-slate-800/60 ${
+                        className={`cursor-pointer transition-colors hover:bg-[#EDF1F5] ${
                           isSelected ? "bg-slate-800/80" : ""
                         }`}
                       >
-                        <td className="px-4 py-3 font-mono text-xs font-medium text-sky-300">{r.rfq_id}</td>
+                        <td className="px-4 py-3 font-mono text-xs font-medium text-[#0047AF]">{r.rfq_id}</td>
                         <td className="px-4 py-3">
                           <span
                             className={`rounded border px-2 py-0.5 text-[11px] font-medium ${
                               r.data_mode === "REAL_RFQ"
-                                ? "border-sky-500/40 bg-sky-500/15 text-sky-300"
-                                : "border-slate-600 bg-slate-800 text-slate-300"
+                                ? "border-[#B3D2F8] bg-[#EBF3FE] text-[#0047AF]"
+                                : "border-[#BFCBD6] bg-[#F0F3F6] text-[#364A5E]"
                             }`}
                           >
                             {r.data_mode}
                           </span>
                         </td>
                         <td className="px-4 py-3">
-                          <div className="font-medium text-slate-100">{r.client}</div>
-                          <div className="text-xs text-slate-400">{r.project_name}</div>
+                          <div className="font-medium text-[#1D2D3E]">{r.client}</div>
+                          <div className="text-xs text-[#556B82]">{r.project_name}</div>
                         </td>
-                        <td className="px-4 py-3 text-right font-mono tabular-nums text-slate-200">
+                        <td className="px-4 py-3 text-right font-mono tabular-nums text-[#1D2D3E]">
                           {formatSar(r.total_bid_sar)}
                         </td>
                         <td
                           className={`px-4 py-3 text-right font-mono tabular-nums ${
-                            r.gross_margin_pct < 18 ? "text-amber-300" : "text-emerald-300"
+                            r.gross_margin_pct < 18 ? "text-[#9F4F00]" : "text-[#136E13]"
                           }`}
                         >
                           {r.gross_margin_pct.toFixed(2)}%
@@ -312,47 +312,47 @@ export function RfqsView({ data, bidGate, onRefresh }: Props) {
         </div>
 
         {selected && (
-          <div className="rounded-lg border border-slate-700 bg-slate-900 p-5">
+          <div className="rounded-lg border border-[#CFD8E2] bg-white shadow-xs p-5">
             <div className="mb-4 flex items-start justify-between gap-2">
               <div>
-                <div className="font-mono text-xs text-sky-300">{selected.rfq_id}</div>
-                <h3 className="text-base font-semibold text-slate-100">{selected.client}</h3>
-                <p className="text-xs text-slate-400">{selected.project_name}</p>
+                <div className="font-mono text-xs text-[#0047AF]">{selected.rfq_id}</div>
+                <h3 className="text-base font-semibold text-[#1D2D3E]">{selected.client}</h3>
+                <p className="text-xs text-[#556B82]">{selected.project_name}</p>
               </div>
               <button
                 type="button"
                 onClick={() => setSelectedId(null)}
-                className="rounded p-1 text-slate-400 hover:bg-slate-800 hover:text-slate-100"
+                className="rounded p-1 text-[#556B82] hover:bg-[#F0F3F6] hover:text-[#1D2D3E]"
                 aria-label="Close drawer"
               >
                 <X className="h-4 w-4" />
               </button>
             </div>
 
-            <div className="mb-4 grid grid-cols-2 gap-2 rounded border border-slate-800 bg-slate-950 p-3 text-xs">
+            <div className="mb-4 grid grid-cols-2 gap-2 rounded border border-[#DDE3E9] bg-[#FAFBFD] p-3 text-xs">
               <div>
-                <span className="text-slate-500">Internal Cost</span>
-                <div className="font-mono tabular-nums text-slate-200">{formatSar(selected.total_cost_sar)} SAR</div>
+                <span className="text-[#6B7E91]">Internal Cost</span>
+                <div className="font-mono tabular-nums text-[#1D2D3E]">{formatSar(selected.total_cost_sar)} SAR</div>
               </div>
               <div>
-                <span className="text-slate-500">Bid (Excl. VAT)</span>
-                <div className="font-mono tabular-nums text-slate-100">{formatSar(selected.total_bid_sar)} SAR</div>
+                <span className="text-[#6B7E91]">Bid (Excl. VAT)</span>
+                <div className="font-mono tabular-nums text-[#1D2D3E]">{formatSar(selected.total_bid_sar)} SAR</div>
               </div>
               <div>
-                <span className="text-slate-500">Gross Margin</span>
-                <div className="font-mono tabular-nums text-slate-200">{selected.gross_margin_pct.toFixed(2)}%</div>
+                <span className="text-[#6B7E91]">Gross Margin</span>
+                <div className="font-mono tabular-nums text-[#1D2D3E]">{selected.gross_margin_pct.toFixed(2)}%</div>
               </div>
               <div>
-                <span className="text-slate-500">Capacity Verified</span>
-                <div className={selected.delivery_capacity_confirmed ? "text-emerald-300" : "text-amber-300"}>
+                <span className="text-[#6B7E91]">Capacity Verified</span>
+                <div className={selected.delivery_capacity_confirmed ? "text-[#136E13]" : "text-[#9F4F00]"}>
                   {selected.delivery_capacity_confirmed ? "Confirmed" : "Unconfirmed"}
                 </div>
               </div>
             </div>
 
             {selected.escalation_reasons?.length > 0 && (
-              <div className="mb-4 rounded border border-amber-500/30 bg-amber-500/10 p-3">
-                <div className="mb-1 text-xs font-semibold text-amber-300">Escalation Reasons</div>
+              <div className="mb-4 rounded border border-[#F5CEA3] bg-[#FEF5EC] p-3">
+                <div className="mb-1 text-xs font-semibold text-[#9F4F00]">Escalation Reasons</div>
                 <ul className="list-disc space-y-1 pl-4 text-xs text-amber-100/90">
                   {selected.escalation_reasons.map((reason, idx) => (
                     <li key={idx}>{reason}</li>
@@ -364,7 +364,7 @@ export function RfqsView({ data, bidGate, onRefresh }: Props) {
             {selected.status === "PAUSED_HITL" ? (
               <div className="space-y-3">
                 <div>
-                  <label className="mb-1 block text-xs font-medium text-slate-300">
+                  <label className="mb-1 block text-xs font-medium text-[#364A5E]">
                     Override Decision Notes (Required)
                   </label>
                   <textarea
@@ -372,7 +372,7 @@ export function RfqsView({ data, bidGate, onRefresh }: Props) {
                     value={decisionNotes}
                     onChange={(e) => setDecisionNotes(e.target.value)}
                     placeholder="Document manager sign-off rationale or dry-run test note..."
-                    className="w-full rounded border border-slate-700 bg-slate-950 p-2.5 text-sm text-slate-100 placeholder:text-slate-500 focus:border-sky-500 focus:outline-none"
+                    className="w-full rounded border border-[#CFD8E2] bg-[#FAFBFD] p-2.5 text-sm text-[#1D2D3E] placeholder:text-[#6B7E91] focus:border-[#0070F2] focus:outline-none"
                   />
                 </div>
                 <div className="grid grid-cols-2 gap-2">
@@ -380,7 +380,7 @@ export function RfqsView({ data, bidGate, onRefresh }: Props) {
                     type="button"
                     disabled={deciding}
                     onClick={() => handleDecision("approved")}
-                    className="inline-flex items-center justify-center gap-1.5 rounded bg-emerald-600 px-3 py-2 text-xs font-semibold text-white hover:bg-emerald-500 disabled:opacity-50"
+                    className="inline-flex items-center justify-center gap-1.5 rounded bg-[#188918] px-3 py-2 text-xs font-semibold text-white hover:bg-[#136E13] disabled:opacity-50"
                   >
                     <CheckCircle2 className="h-4 w-4" />
                     Approve Override
@@ -389,7 +389,7 @@ export function RfqsView({ data, bidGate, onRefresh }: Props) {
                     type="button"
                     disabled={deciding}
                     onClick={() => handleDecision("rejected")}
-                    className="inline-flex items-center justify-center gap-1.5 rounded bg-rose-600 px-3 py-2 text-xs font-semibold text-white hover:bg-rose-500 disabled:opacity-50"
+                    className="inline-flex items-center justify-center gap-1.5 rounded bg-[#BB0000] px-3 py-2 text-xs font-semibold text-white hover:bg-[#990000] disabled:opacity-50"
                   >
                     <XCircle className="h-4 w-4" />
                     Reject Bid
@@ -399,8 +399,8 @@ export function RfqsView({ data, bidGate, onRefresh }: Props) {
             ) : (
               <div className="space-y-3">
                 {selected.override_notes && (
-                  <div className="rounded border border-slate-800 bg-slate-950 p-3 text-xs text-slate-300">
-                    <span className="font-semibold text-slate-400">Recorded Notes: </span>
+                  <div className="rounded border border-[#DDE3E9] bg-[#FAFBFD] p-3 text-xs text-[#364A5E]">
+                    <span className="font-semibold text-[#556B82]">Recorded Notes: </span>
                     {selected.override_notes}
                   </div>
                 )}
@@ -408,21 +408,21 @@ export function RfqsView({ data, bidGate, onRefresh }: Props) {
                   <div className="grid grid-cols-2 gap-2">
                     <a
                       href={`/api/rfqs/${encodeURIComponent(selected.rfq_id)}/quotation/csv`}
-                      className="inline-flex items-center justify-center gap-1.5 rounded border border-slate-700 bg-slate-800 px-3 py-2 text-xs font-medium text-slate-100 hover:bg-slate-700"
+                      className="inline-flex items-center justify-center gap-1.5 rounded border border-[#CFD8E2] bg-[#F0F3F6] px-3 py-2 text-xs font-medium text-[#1D2D3E] hover:bg-[#E2E8EF]"
                     >
                       <Download className="h-3.5 w-3.5" />
                       Quotation CSV
                     </a>
                     <a
                       href={`/api/rfqs/${encodeURIComponent(selected.rfq_id)}/quotation/xlsx`}
-                      className="inline-flex items-center justify-center gap-1.5 rounded border border-slate-700 bg-slate-800 px-3 py-2 text-xs font-medium text-slate-100 hover:bg-slate-700"
+                      className="inline-flex items-center justify-center gap-1.5 rounded border border-[#CFD8E2] bg-[#F0F3F6] px-3 py-2 text-xs font-medium text-[#1D2D3E] hover:bg-[#E2E8EF]"
                     >
                       <Download className="h-3.5 w-3.5" />
                       Quotation XLSX
                     </a>
                   </div>
                 )}
-                <p className="text-[11px] text-slate-500">
+                <p className="text-[11px] text-[#6B7E91]">
                   Exports strip internal unit costs and margins. Verify exact 9-column header order against live quotation software before importing.
                 </p>
               </div>
@@ -432,13 +432,13 @@ export function RfqsView({ data, bidGate, onRefresh }: Props) {
               <div
                 className={`mt-3 rounded border p-2.5 text-xs ${
                   decisionMsg.kind === "ok"
-                    ? "border-emerald-500/40 bg-emerald-500/10 text-emerald-300"
-                    : "border-rose-500/40 bg-rose-500/10 text-rose-300"
+                    ? "border-[#B7DFB7] bg-[#EEF7EE] text-[#136E13]"
+                    : "border-[#EBB8B8] bg-[#FDF0F0] text-[#BB0000]"
                 }`}
               >
                 <div>{decisionMsg.text}</div>
                 {decisionMsg.brief && (
-                  <pre className="mt-2 whitespace-pre-wrap font-mono text-[11px] text-slate-200">
+                  <pre className="mt-2 whitespace-pre-wrap font-mono text-[11px] text-[#1D2D3E]">
                     {decisionMsg.brief}
                   </pre>
                 )}

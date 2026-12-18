@@ -1,7 +1,57 @@
 @import "tailwindcss";
 
+@theme {
+  --color-sabic-blue: #0047AF;
+  --color-sabic-amber: #FF9700;
+  --color-sap-blue: #0070F2;
+  --color-sap-blue-active: #0064D9;
+  --color-sap-canvas: #F5F6F7;
+  --color-sap-surface: #FFFFFF;
+  --color-sap-ink: #1D2D3E;
+  --color-sap-muted: #556B82;
+  --color-sap-border: #DDE3E9;
+  --color-sap-success: #188918;
+  --color-sap-warning: #E9730C;
+  --color-sap-error: #BB0000;
+  --color-sap-neutral: #788FA6;
+}
+
 @layer base {
+  html,
   body {
-    font-family: ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    background-color: #F5F6F7;
+    color: #1D2D3E;
+    font-family: "72", "Segoe UI Variable Text", "Segoe UI", system-ui, -apple-system, BlinkMacSystemFont, "Helvetica Neue", Arial, sans-serif;
   }
+
+  button,
+  select,
+  input[type="checkbox"] {
+    outline-color: #0070F2;
+  }
+}
+
+.sabic-flow-bar {
+  height: 3px;
+  background: linear-gradient(90deg, #0047AF 0%, #0070F2 50%, #5899DA 72%, #FF9700 100%);
+}
+
+.fiori-card {
+  background-color: #FFFFFF;
+  border: 1px solid #DDE3E9;
+  border-radius: 0.75rem;
+  box-shadow:
+    0 1px 2px rgba(29, 45, 62, 0.05),
+    0 2px 6px rgba(29, 45, 62, 0.03);
+}
+
+.fiori-card-hover {
+  transition: box-shadow 160ms ease, border-color 160ms ease, transform 160ms ease;
+}
+
+.fiori-card-hover:hover {
+  border-color: #BFCBD6;
+  box-shadow:
+    0 2px 6px rgba(29, 45, 62, 0.07),
+    0 6px 16px rgba(0, 71, 175, 0.06);
 }
