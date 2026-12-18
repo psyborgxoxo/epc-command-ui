@@ -268,7 +268,7 @@ export function RfqsView({ data, bidGate, onRefresh }: Props) {
                           setDecisionMsg(null);
                         }}
                         className={`cursor-pointer transition-colors hover:bg-[#EDF1F5] ${
-                          isSelected ? "bg-slate-800/80" : ""
+                          isSelected ? "bg-[#EBF3FE]" : ""
                         }`}
                       >
                         <td className="px-4 py-3 font-mono text-xs font-medium text-[#0047AF]">{r.rfq_id}</td>
