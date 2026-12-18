@@ -187,7 +187,7 @@ export function RfqsView({ data, bidGate, onRefresh }: Props) {
               type="checkbox"
               checked={capacityConfirmed}
               onChange={(e) => setCapacityConfirmed(e.target.checked)}
-              className="h-4 w-4 rounded border-slate-600 bg-slate-950"
+              className="h-4 w-4 rounded border-slate-600 bg-slate-950 accent-sky-500"
             />
             Delivery capacity confirmed (cranes, equipment & certified crew verified for this package)
           </label>

@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { Activity, FileSpreadsheet, Lock, RefreshCw, ShieldAlert, Users } from "lucide-react";
 import { api, formatSar } from "./api";
+import { BrandLogo } from "./components/BrandLogo";
 import { LeadsView } from "./components/LeadsView";
 import { ReadinessView } from "./components/ReadinessView";
 import { RfqsView } from "./components/RfqsView";
@@ -27,13 +28,13 @@ export default function App() {
   const [rfqs, setRfqs] = useState<RfqsResponse | null>(null);
   const [telemetry, setTelemetry] = useState<TelemetryResponse | null>(null);
 
-  const refreshAll = useCallback(async () => {
+  const refreshAll = useCallback(async (scope: string) => {
     setLoading(true);
     setApiError(null);
     try {
       const [h, r, l, q, t] = await Promise.all([
         api.health(),
-        api.readiness(clientScope),
+        api.readiness(scope),
         api.leads("ALL"),
         api.rfqs(),
         api.telemetry(),
@@ -52,10 +53,48 @@ export default function App() {
     } finally {
       setLoading(false);
     }
-  }, [clientScope]);
+  }, []);
+
+  const refreshReadiness = useCallback(async (scope: string) => {
+    try {
+      const r = await api.readiness(scope);
+      setReadiness(r);
+      setApiError(null);
+    } catch (err) {
+      setApiError(err instanceof Error ? `Readiness fetch failed (${err.message}).` : String(err));
+    }
+  }, []);
+
+  const refreshLeads = useCallback(async () => {
+    try {
+      const l = await api.leads("ALL");
+      setLeads(l);
+      setApiError(null);
+    } catch (err) {
+      setApiError(err instanceof Error ? `Leads fetch failed (${err.message}).` : String(err));
+    }
+  }, []);
+
+  const refreshRfqs = useCallback(async () => {
+    try {
+      const q = await api.rfqs();
+      setRfqs(q);
+      setApiError(null);
+    } catch (err) {
+      setApiError(err instanceof Error ? `RFQs fetch failed (${err.message}).` : String(err));
+    }
+  }, []);
+
+  const handleClientScopeChange = useCallback(
+    (nextScope: string) => {
+      setClientScope(nextScope);
+      void refreshReadiness(nextScope);
+    },
+    [refreshReadiness]
+  );
 
   useEffect(() => {
-    refreshAll();
+    void refreshAll("SABIC");
   }, [refreshAll]);
 
   const navItems: { key: TabKey; label: string; icon: typeof FileSpreadsheet }[] = [
@@ -81,17 +120,20 @@ export default function App() {
 
       <header className="border-b border-slate-800 bg-slate-900/80 px-6 py-4">
         <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-4">
-          <div>
-            <h1 className="text-lg font-semibold tracking-tight text-slate-100">
-              {health?.company ?? "Lusail Vertex Company"} — EPC Operations Console
-            </h1>
-            <p className="text-xs text-slate-400">
-              Pre-Qualification Audit · B2B Staging Queue · BOQ Triage & Margin Guardrail
-            </p>
+          <div className="flex items-center gap-3">
+            <BrandLogo />
+            <div>
+              <h1 className="text-lg font-semibold tracking-tight text-slate-100">
+                {health?.company ?? "Lusail Vertex Company"} — EPC Operations Console
+              </h1>
+              <p className="text-xs text-slate-400">
+                Pre-Qualification Audit · B2B Staging Queue · BOQ Triage & Margin Guardrail
+              </p>
+            </div>
           </div>
           <button
             type="button"
-            onClick={refreshAll}
+            onClick={() => void refreshAll(clientScope)}
             disabled={loading}
             className="inline-flex items-center gap-2 rounded border border-slate-700 bg-slate-800 px-3 py-1.5 text-xs font-medium text-slate-200 hover:bg-slate-700 disabled:opacity-50"
           >
@@ -185,17 +227,19 @@ export default function App() {
         </nav>
 
         {tab === "rfqs" && (
-          <RfqsView data={rfqs} bidGate={readiness?.bid_gate ?? null} onRefresh={refreshAll} />
+          <RfqsView data={rfqs} bidGate={readiness?.bid_gate ?? null} onRefresh={refreshRfqs} />
         )}
         {tab === "readiness" && (
           <ReadinessView
             data={readiness}
             clientScope={clientScope}
-            onClientScopeChange={setClientScope}
-            onRefresh={refreshAll}
+            onClientScopeChange={handleClientScopeChange}
+            onApply={setReadiness}
           />
         )}
-        {tab === "leads" && <LeadsView data={leads} onRefresh={refreshAll} />}
+        {tab === "leads" && (
+          <LeadsView data={leads} onApply={setLeads} onRefresh={refreshLeads} />
+        )}
         {tab === "telemetry" && <TelemetryView health={health} telemetry={telemetry} />}
       </main>
     </div>

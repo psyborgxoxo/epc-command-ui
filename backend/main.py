@@ -1,4 +1,4 @@
-﻿from __future__ import annotations
+from __future__ import annotations
 
 import json
 import os
@@ -185,6 +185,24 @@ def get_stage2_leads(stage2_dir: Path = STAGE2_DIR, mode: str = "ALL") -> dict[s
     }
 
 
+_STAGE3_CACHE: dict[tuple[Any, ...], list[dict[str, Any]]] = {}
+
+
+def _db_sig(path: Path) -> tuple[Any, ...]:
+    parts: list[Any] = [str(path.resolve())]
+    for candidate in (path, Path(f"{path}-wal"), Path(f"{path}-shm")):
+        if candidate.exists():
+            st = candidate.stat()
+            parts.append((candidate.name, st.st_mtime_ns, st.st_size))
+        else:
+            parts.append((candidate.name, None, None))
+    return tuple(parts)
+
+
+def invalidate_stage3_cache() -> None:
+    _STAGE3_CACHE.clear()
+
+
 def get_stage3_rfqs(
     stage3_dir: Path = STAGE3_DIR,
     real_db_path: Path | None = None,
@@ -192,6 +210,9 @@ def get_stage3_rfqs(
 ) -> list[dict[str, Any]]:
     resolved_real = real_db_path if real_db_path is not None else (stage3_dir / "rfq_checkpoints.db")
     resolved_dry = dryrun_db_path if dryrun_db_path is not None else DRYRUN_DB_PATH
+    cache_key = (str(stage3_dir.resolve()), _db_sig(resolved_real), _db_sig(resolved_dry))
+    if cache_key in _STAGE3_CACHE:
+        return [dict(item) for item in _STAGE3_CACHE[cache_key]]
     rfq_map: dict[str, dict[str, Any]] = {}
 
     for label, db_file in (("REAL_RFQ", resolved_real), ("DRY_RUN", resolved_dry)):
@@ -224,6 +245,8 @@ def get_stage3_rfqs(
             r.get("rfq_id", ""),
         )
     )
+    if not any(r.get("status") == "BRIDGE_ERROR" for r in rfqs):
+        _STAGE3_CACHE[cache_key] = [dict(item) for item in rfqs]
     return rfqs
 
 
@@ -332,7 +355,10 @@ def api_get_readiness(client: str = Query(default="SABIC")) -> dict[str, Any]:
 
 
 @app.patch("/api/readiness")
-def api_patch_readiness(payload: ReadinessPatchPayload) -> dict[str, Any]:
+def api_patch_readiness(
+    payload: ReadinessPatchPayload,
+    client: str = Query(default="SABIC"),
+) -> dict[str, Any]:
     state = load_readiness(READINESS_PATH)
 
     if payload.portals:
@@ -367,7 +393,7 @@ def api_patch_readiness(payload: ReadinessPatchPayload) -> dict[str, Any]:
         state.milestones = state.milestones.model_copy(update=updates)
 
     saved = save_readiness(READINESS_PATH, state)
-    return {"readiness": saved.model_dump(), "bid_gate": evaluate_bid_readiness(saved, "SABIC")}
+    return {"readiness": saved.model_dump(), "bid_gate": evaluate_bid_readiness(saved, client_name=client)}
 
 
 @app.get("/api/prequal")
@@ -492,9 +518,12 @@ async def api_rfqs_upload(
             db_path=target_db,
             export_dir=EXPORTS_DIR,
         )
+        invalidate_stage3_cache()
+        return decision_res
     except Exception as exc:
         raise HTTPException(status_code=422, detail=str(exc)) from exc
 
+    invalidate_stage3_cache()
     readiness = load_readiness(READINESS_PATH)
     result["bid_gate"] = evaluate_bid_readiness(readiness, client)
     return result
@@ -525,7 +554,7 @@ def api_rfq_decision(rfq_id: str, payload: RFQDecisionPayload) -> dict[str, Any]
         raise HTTPException(status_code=404, detail=f"RFQ '{clean_id}' is stored under {record_mode}.")
 
     try:
-        return run_stage3_decision(
+        decision_res = run_stage3_decision(
             STAGE3_DIR,
             rfq_id=clean_id,
             decision=payload.decision,

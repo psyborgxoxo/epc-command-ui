@@ -35,21 +35,24 @@ export const api = {
   readiness: (client = "SABIC") =>
     requestJson<ReadinessResponse>(`/api/readiness?client=${encodeURIComponent(client)}`),
 
-  patchReadiness: (payload: {
-    portals?: Record<string, { status: PortalState; reference?: string; notes?: string }>;
-    documents?: Record<
-      string,
-      { proof_status: ProofState; recorded_value?: string; evidence_ref?: string; notes?: string }
-    >;
-    delivery_capacity?: {
-      status: CapacityState;
-      equipment_availability_confirmed: boolean;
-      certified_crews_confirmed: boolean;
-      notes: string;
-    };
-    milestones?: Partial<MilestonesRecord>;
-  }) =>
-    requestJson<ReadinessResponse>("/api/readiness", {
+  patchReadiness: (
+    payload: {
+      portals?: Record<string, { status: PortalState; reference?: string; notes?: string }>;
+      documents?: Record<
+        string,
+        { proof_status: ProofState; recorded_value?: string; evidence_ref?: string; notes?: string }
+      >;
+      delivery_capacity?: {
+        status: CapacityState;
+        equipment_availability_confirmed: boolean;
+        certified_crews_confirmed: boolean;
+        notes: string;
+      };
+      milestones?: Partial<MilestonesRecord>;
+    },
+    client = "SABIC"
+  ) =>
+    requestJson<ReadinessResponse>(`/api/readiness?client=${encodeURIComponent(client)}`, {
       method: "PATCH",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify(payload),

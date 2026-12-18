@@ -1,10 +1,11 @@
-import { useState, type FormEvent } from "react";
+import { useEffect, useRef, useState, type FormEvent } from "react";
 import { Lock, Search, Upload } from "lucide-react";
 import { api } from "../api";
 import type { LeadRecord, LeadsResponse, OutreachOutcomeState } from "../types";
 
 interface Props {
   data: LeadsResponse | null;
+  onApply: (next: LeadsResponse) => void;
   onRefresh: () => Promise<void>;
 }
 
@@ -26,7 +27,7 @@ function outcomeBadge(outcome: OutreachOutcomeState): string {
   return "border-slate-700 bg-slate-800 text-slate-300";
 }
 
-export function LeadsView({ data, onRefresh }: Props) {
+export function LeadsView({ data, onApply, onRefresh }: Props) {
   const [file, setFile] = useState<File | null>(null);
   const [dataMode, setDataMode] = useState<"DRY_RUN" | "REAL">("DRY_RUN");
   const [uploading, setUploading] = useState(false);
@@ -37,6 +38,15 @@ export function LeadsView({ data, onRefresh }: Props) {
   const [query, setQuery] = useState("");
   const [editingEmail, setEditingEmail] = useState<string | null>(null);
   const [noteDraft, setNoteDraft] = useState("");
+  const [savingEmail, setSavingEmail] = useState<string | null>(null);
+  const [savedEmail, setSavedEmail] = useState<string | null>(null);
+  const timerRef = useRef<number | null>(null);
+
+  useEffect(() => {
+    return () => {
+      if (timerRef.current !== null) window.clearTimeout(timerRef.current);
+    };
+  }, []);
 
   async function handleUpload(e: FormEvent) {
     e.preventDefault();
@@ -62,12 +72,39 @@ export function LeadsView({ data, onRefresh }: Props) {
   }
 
   async function updateOutcome(lead: LeadRecord, outcome: OutreachOutcomeState, notes: string) {
+    if (!data) return;
+    const previous = data;
+    const keyEmail = lead.email.toLowerCase();
+    const nextLeads = data.leads.map((l) =>
+      l.email.toLowerCase() === keyEmail
+        ? { ...l, outreach_outcome: outcome, outcome_notes: notes }
+        : l
+    );
+    const nextRepliedCount = nextLeads.filter(
+      (l) => l.outreach_outcome === "REPLIED" || l.outreach_outcome === "MEETING_BOOKED"
+    ).length;
+
+    // Instant optimistic update — zero wait on Stage 3 subprocess
+    onApply({
+      ...data,
+      leads: nextLeads,
+      replied_or_meeting_count: nextRepliedCount,
+    });
+    setEditingEmail(null);
+    setSavingEmail(lead.email);
+    setSavedEmail(null);
+    setMsg(null);
+
     try {
       await api.updateLeadOutcome(lead.email, outcome, notes);
-      setEditingEmail(null);
-      await onRefresh();
+      setSavedEmail(lead.email);
+      if (timerRef.current !== null) window.clearTimeout(timerRef.current);
+      timerRef.current = window.setTimeout(() => setSavedEmail(null), 1500);
     } catch (err) {
+      onApply(previous);
       setMsg({ kind: "err", text: err instanceof Error ? err.message : String(err) });
+    } finally {
+      setSavingEmail(null);
     }
   }
 
@@ -162,7 +199,7 @@ export function LeadsView({ data, onRefresh }: Props) {
                 type="checkbox"
                 checked={sabicOnly}
                 onChange={(e) => setSabicOnly(e.target.checked)}
-                className="h-3.5 w-3.5 rounded border-slate-600 bg-slate-950"
+                className="h-3.5 w-3.5 rounded border-slate-600 bg-slate-950 accent-sky-500"
               />
               SABIC Priority-1 only
             </label>
@@ -208,6 +245,8 @@ export function LeadsView({ data, onRefresh }: Props) {
                   const company = lead.company_name ?? lead.company ?? "";
                   const isSabic = company.toLowerCase().includes("sabic");
                   const isEditing = editingEmail === lead.email;
+                  const isSaving = savingEmail === lead.email;
+                  const isSaved = savedEmail === lead.email;
                   return (
                     <tr key={`${lead.data_mode}-${lead.email}`} className="hover:bg-slate-800/40">
                       <td className="px-4 py-2.5">
@@ -229,21 +268,26 @@ export function LeadsView({ data, onRefresh }: Props) {
                       <td className="px-4 py-2.5 font-mono text-xs text-slate-400">{lead.email}</td>
                       <td className="px-4 py-2.5 text-xs text-slate-400">{lead.data_mode}</td>
                       <td className="px-4 py-2.5">
-                        <select
-                          value={lead.outreach_outcome}
-                          onChange={(e) =>
-                            updateOutcome(lead, e.target.value as OutreachOutcomeState, lead.outcome_notes)
-                          }
-                          className={`rounded border px-2 py-1 text-xs font-medium ${outcomeBadge(
-                            lead.outreach_outcome
-                          )}`}
-                        >
-                          {OUTCOMES.map((opt) => (
-                            <option key={opt} value={opt} className="bg-slate-950 text-slate-100">
-                              {opt}
-                            </option>
-                          ))}
-                        </select>
+                        <div className="flex items-center gap-2">
+                          <select
+                            disabled={isSaving}
+                            value={lead.outreach_outcome}
+                            onChange={(e) =>
+                              void updateOutcome(lead, e.target.value as OutreachOutcomeState, lead.outcome_notes)
+                            }
+                            className={`rounded border px-2 py-1 text-xs font-medium disabled:opacity-60 ${outcomeBadge(
+                              lead.outreach_outcome
+                            )}`}
+                          >
+                            {OUTCOMES.map((opt) => (
+                              <option key={opt} value={opt} className="bg-slate-950 text-slate-100">
+                                {opt}
+                              </option>
+                            ))}
+                          </select>
+                          {isSaving && <span className="text-[10px] text-sky-300">Saving…</span>}
+                          {!isSaving && isSaved && <span className="text-[10px] text-emerald-300">Saved</span>}
+                        </div>
                       </td>
                       <td className="px-4 py-2.5 text-xs">
                         {isEditing ? (
@@ -256,7 +300,7 @@ export function LeadsView({ data, onRefresh }: Props) {
                             />
                             <button
                               type="button"
-                              onClick={() => updateOutcome(lead, lead.outreach_outcome, noteDraft)}
+                              onClick={() => void updateOutcome(lead, lead.outreach_outcome, noteDraft)}
                               className="rounded bg-sky-600 px-2 py-1 text-[11px] font-medium text-white"
                             >
                               Save

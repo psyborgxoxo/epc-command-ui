@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { AlertTriangle, CheckCircle2, ShieldAlert } from "lucide-react";
 import { api } from "../api";
 import type {
@@ -13,7 +13,7 @@ interface Props {
   data: ReadinessResponse | null;
   clientScope: string;
   onClientScopeChange: (c: string) => void;
-  onRefresh: () => Promise<void>;
+  onApply: (next: ReadinessResponse) => void;
 }
 
 const PORTAL_OPTIONS: PortalState[] = ["NOT_STARTED", "IN_PROGRESS", "APPROVED", "EXPIRED"];
@@ -28,28 +28,58 @@ function proofStyle(status: ProofState | PortalState | CapacityState): string {
   return "border-amber-500/40 bg-amber-500/15 text-amber-300";
 }
 
-export function ReadinessView({ data, clientScope, onClientScopeChange, onRefresh }: Props) {
+export function ReadinessView({ data, clientScope, onClientScopeChange, onApply }: Props) {
   const [busyKey, setBusyKey] = useState<string | null>(null);
+  const [savedKey, setSavedKey] = useState<string | null>(null);
   const [feedback, setFeedback] = useState<string | null>(null);
+  const timerRef = useRef<number | null>(null);
+
+  useEffect(() => {
+    return () => {
+      if (timerRef.current !== null) window.clearTimeout(timerRef.current);
+    };
+  }, []);
 
   if (!data) {
-    return <div className="rounded-lg border border-slate-800 bg-slate-900 p-6 text-sm text-slate-400">Loading readiness gates...</div>;
+    return (
+      <div className="rounded-lg border border-slate-800 bg-slate-900 p-6 text-sm text-slate-400">
+        Loading readiness gates...
+      </div>
+    );
   }
 
   const { readiness, bid_gate } = data;
 
-  async function save(key: string, fn: () => Promise<unknown>) {
+  async function commitPatch(
+    key: string,
+    optimisticNext: ReadinessResponse,
+    patchFn: () => Promise<ReadinessResponse>
+  ) {
+    const previous = data!;
     setBusyKey(key);
+    setSavedKey(null);
     setFeedback(null);
+    onApply(optimisticNext);
+
     try {
-      await fn();
-      await onRefresh();
+      const serverNext = await patchFn();
+      onApply(serverNext);
+      setSavedKey(key);
+      if (timerRef.current !== null) window.clearTimeout(timerRef.current);
+      timerRef.current = window.setTimeout(() => setSavedKey(null), 1500);
     } catch (err) {
+      onApply(previous);
       setFeedback(err instanceof Error ? err.message : String(err));
     } finally {
       setBusyKey(null);
     }
   }
+
+  const renderBadge = (key: string) => {
+    if (busyKey === key) return <span className="text-[10px] text-sky-300">Saving…</span>;
+    if (savedKey === key) return <span className="text-[10px] text-emerald-300">Saved</span>;
+    return null;
+  };
 
   const milestoneItems: { key: keyof MilestonesRecord; label: string }[] = [
     { key: "dry_run_25_apollo_completed", label: "Dry run completed with 25-contact Apollo CSV template" },
@@ -117,16 +147,31 @@ export function ReadinessView({ data, clientScope, onClientScopeChange, onRefres
             {Object.entries(readiness.portals).map(([key, p]) => (
               <div key={key} className="rounded border border-slate-800 bg-slate-950 p-3">
                 <div className="flex items-center justify-between gap-2">
-                  <span className="text-sm font-medium text-slate-100">{p.label}</span>
+                  <div className="flex items-center gap-2">
+                    <span className="text-sm font-medium text-slate-100">{p.label}</span>
+                    {renderBadge(key)}
+                  </div>
                   <select
                     disabled={busyKey === key}
                     value={p.status}
-                    onChange={(e) =>
-                      save(key, () =>
-                        api.patchReadiness({ portals: { [key]: { status: e.target.value as PortalState } } })
-                      )
-                    }
-                    className={`rounded border px-2 py-1 text-xs font-medium ${proofStyle(p.status)}`}
+                    onChange={(e) => {
+                      const nextStatus = e.target.value as PortalState;
+                      void commitPatch(
+                        key,
+                        {
+                          ...data,
+                          readiness: {
+                            ...readiness,
+                            portals: {
+                              ...readiness.portals,
+                              [key]: { ...p, status: nextStatus },
+                            },
+                          },
+                        },
+                        () => api.patchReadiness({ portals: { [key]: { status: nextStatus } } }, clientScope)
+                      );
+                    }}
+                    className={`rounded border px-2 py-1 text-xs font-medium disabled:opacity-60 ${proofStyle(p.status)}`}
                   >
                     {PORTAL_OPTIONS.map((opt) => (
                       <option key={opt} value={opt} className="bg-slate-950 text-slate-100">
@@ -143,26 +188,30 @@ export function ReadinessView({ data, clientScope, onClientScopeChange, onRefres
 
         <div className="space-y-6">
           <div className="rounded-lg border border-slate-800 bg-slate-900 p-5">
-            <h3 className="mb-3 text-sm font-semibold uppercase tracking-wide text-slate-200">
-              2. Delivery Capacity Gate
-            </h3>
+            <div className="mb-3 flex items-center justify-between">
+              <h3 className="text-sm font-semibold uppercase tracking-wide text-slate-200">
+                2. Delivery Capacity Gate
+              </h3>
+              {renderBadge("capacity")}
+            </div>
             <div className="space-y-3 rounded border border-slate-800 bg-slate-950 p-3">
               <div className="flex items-center justify-between">
                 <span className="text-sm text-slate-200">Overall Capacity Status</span>
                 <select
                   disabled={busyKey === "capacity"}
                   value={readiness.delivery_capacity.status}
-                  onChange={(e) =>
-                    save("capacity", () =>
-                      api.patchReadiness({
-                        delivery_capacity: {
-                          ...readiness.delivery_capacity,
-                          status: e.target.value as CapacityState,
-                        },
-                      })
-                    )
-                  }
-                  className={`rounded border px-2 py-1 text-xs font-medium ${proofStyle(
+                  onChange={(e) => {
+                    const nextCap = {
+                      ...readiness.delivery_capacity,
+                      status: e.target.value as CapacityState,
+                    };
+                    void commitPatch(
+                      "capacity",
+                      { ...data, readiness: { ...readiness, delivery_capacity: nextCap } },
+                      () => api.patchReadiness({ delivery_capacity: nextCap }, clientScope)
+                    );
+                  }}
+                  className={`rounded border px-2 py-1 text-xs font-medium disabled:opacity-60 ${proofStyle(
                     readiness.delivery_capacity.status
                   )}`}
                 >
@@ -173,39 +222,43 @@ export function ReadinessView({ data, clientScope, onClientScopeChange, onRefres
                   ))}
                 </select>
               </div>
-              <label className="flex items-center gap-2 text-xs text-slate-300">
+              <label className="flex cursor-pointer items-center gap-2 text-xs text-slate-300">
                 <input
                   type="checkbox"
+                  disabled={busyKey === "capacity"}
                   checked={readiness.delivery_capacity.equipment_availability_confirmed}
-                  onChange={(e) =>
-                    save("capacity", () =>
-                      api.patchReadiness({
-                        delivery_capacity: {
-                          ...readiness.delivery_capacity,
-                          equipment_availability_confirmed: e.target.checked,
-                        },
-                      })
-                    )
-                  }
-                  className="h-4 w-4 rounded border-slate-600 bg-slate-950"
+                  onChange={(e) => {
+                    const nextCap = {
+                      ...readiness.delivery_capacity,
+                      equipment_availability_confirmed: e.target.checked,
+                    };
+                    void commitPatch(
+                      "capacity",
+                      { ...data, readiness: { ...readiness, delivery_capacity: nextCap } },
+                      () => api.patchReadiness({ delivery_capacity: nextCap }, clientScope)
+                    );
+                  }}
+                  className="h-4 w-4 rounded border-slate-600 bg-slate-950 accent-sky-500"
                 />
                 Cranes / heavy equipment availability confirmed
               </label>
-              <label className="flex items-center gap-2 text-xs text-slate-300">
+              <label className="flex cursor-pointer items-center gap-2 text-xs text-slate-300">
                 <input
                   type="checkbox"
+                  disabled={busyKey === "capacity"}
                   checked={readiness.delivery_capacity.certified_crews_confirmed}
-                  onChange={(e) =>
-                    save("capacity", () =>
-                      api.patchReadiness({
-                        delivery_capacity: {
-                          ...readiness.delivery_capacity,
-                          certified_crews_confirmed: e.target.checked,
-                        },
-                      })
-                    )
-                  }
-                  className="h-4 w-4 rounded border-slate-600 bg-slate-950"
+                  onChange={(e) => {
+                    const nextCap = {
+                      ...readiness.delivery_capacity,
+                      certified_crews_confirmed: e.target.checked,
+                    };
+                    void commitPatch(
+                      "capacity",
+                      { ...data, readiness: { ...readiness, delivery_capacity: nextCap } },
+                      () => api.patchReadiness({ delivery_capacity: nextCap }, clientScope)
+                    );
+                  }}
+                  className="h-4 w-4 rounded border-slate-600 bg-slate-950 accent-sky-500"
                 />
                 Certified crews & manpower availability confirmed
               </label>
@@ -221,17 +274,32 @@ export function ReadinessView({ data, clientScope, onClientScopeChange, onRefres
               {milestoneItems.map((m) => (
                 <label
                   key={m.key}
-                  className="flex cursor-pointer items-start gap-2.5 rounded border border-slate-800 bg-slate-950 p-2.5 text-xs text-slate-200 hover:border-slate-700"
+                  className="flex cursor-pointer items-start justify-between gap-2.5 rounded border border-slate-800 bg-slate-950 p-2.5 text-xs text-slate-200 hover:border-slate-700"
                 >
-                  <input
-                    type="checkbox"
-                    checked={readiness.milestones[m.key]}
-                    onChange={(e) =>
-                      save(m.key, () => api.patchReadiness({ milestones: { [m.key]: e.target.checked } }))
-                    }
-                    className="mt-0.5 h-4 w-4 rounded border-slate-600 bg-slate-950"
-                  />
-                  <span>{m.label}</span>
+                  <span className="flex items-start gap-2.5">
+                    <input
+                      type="checkbox"
+                      disabled={busyKey === m.key}
+                      checked={readiness.milestones[m.key]}
+                      onChange={(e) => {
+                        const checked = e.target.checked;
+                        void commitPatch(
+                          m.key,
+                          {
+                            ...data,
+                            readiness: {
+                              ...readiness,
+                              milestones: { ...readiness.milestones, [m.key]: checked },
+                            },
+                          },
+                          () => api.patchReadiness({ milestones: { [m.key]: checked } }, clientScope)
+                        );
+                      }}
+                      className="mt-0.5 h-4 w-4 rounded border-slate-600 bg-slate-950 accent-sky-500"
+                    />
+                    <span>{m.label}</span>
+                  </span>
+                  <span className="shrink-0">{renderBadge(m.key)}</span>
                 </label>
               ))}
             </div>
@@ -256,16 +324,31 @@ export function ReadinessView({ data, clientScope, onClientScopeChange, onRefres
                     <div className="mt-0.5 font-mono text-[11px] text-slate-400">{d.recorded_value}</div>
                   )}
                 </div>
+                {renderBadge(key)}
               </div>
               <select
                 disabled={busyKey === key}
                 value={d.proof_status}
-                onChange={(e) =>
-                  save(key, () =>
-                    api.patchReadiness({ documents: { [key]: { proof_status: e.target.value as ProofState } } })
-                  )
-                }
-                className={`mb-2 w-full rounded border px-2 py-1 text-xs font-medium ${proofStyle(d.proof_status)}`}
+                onChange={(e) => {
+                  const nextStatus = e.target.value as ProofState;
+                  void commitPatch(
+                    key,
+                    {
+                      ...data,
+                      readiness: {
+                        ...readiness,
+                        documents: {
+                          ...readiness.documents,
+                          [key]: { ...d, proof_status: nextStatus },
+                        },
+                      },
+                    },
+                    () => api.patchReadiness({ documents: { [key]: { proof_status: nextStatus } } }, clientScope)
+                  );
+                }}
+                className={`mb-2 w-full rounded border px-2 py-1 text-xs font-medium disabled:opacity-60 ${proofStyle(
+                  d.proof_status
+                )}`}
               >
                 {PROOF_OPTIONS.map((opt) => (
                   <option key={opt} value={opt} className="bg-slate-950 text-slate-100">
